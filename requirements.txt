@@ -1,0 +1,2 @@
+# The native build and regression scripts use the Python standard library.
+# Optional legacy Python runner dependencies: requirements-legacy.txt

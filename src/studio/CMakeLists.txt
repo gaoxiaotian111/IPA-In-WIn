@@ -1,0 +1,15 @@
+cmake_minimum_required(VERSION 3.22)
+project(IPAStudio LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent)
+set(ROOT "${CMAKE_CURRENT_LIST_DIR}/../..")
+set(MINIZ "${ROOT}/.build/native-deps/miniz")
+add_executable(IPAStudio WIN32 main.cpp library.cpp installation.cpp debug_plugins.cpp uninstall.cpp run_feedback.cpp artwork.cpp theme.cpp widgets.cpp settings.cpp window.cpp
+    "${ROOT}/tests/studio_uninstall_selftest.cpp" "${ROOT}/tests/studio_debug_selftest.cpp" "${ROOT}/native/src/bundle.cpp" "${ROOT}/native/src/macho.cpp" "${MINIZ}/miniz.c")
+target_include_directories(IPAStudio PRIVATE "${CMAKE_CURRENT_LIST_DIR}" "${MINIZ}" "${ROOT}/native/src")
+target_compile_definitions(IPAStudio PRIVATE MINIZ_NO_ZLIB_COMPATIBLE_NAMES NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_compile_options(IPAStudio PRIVATE /utf-8)
+set_property(SOURCE main.cpp window.cpp library.cpp installation.cpp debug_plugins.cpp uninstall.cpp run_feedback.cpp artwork.cpp theme.cpp widgets.cpp settings.cpp "${ROOT}/tests/studio_uninstall_selftest.cpp" "${ROOT}/tests/studio_debug_selftest.cpp" APPEND PROPERTY OBJECT_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/library.h;${CMAKE_CURRENT_SOURCE_DIR}/window.h;${CMAKE_CURRENT_SOURCE_DIR}/theme.h;${CMAKE_CURRENT_SOURCE_DIR}/widgets.h;${CMAKE_CURRENT_SOURCE_DIR}/hero.h;${CMAKE_CURRENT_SOURCE_DIR}/shelf.h;${ROOT}/native/src/bundle.h")
+target_link_libraries(IPAStudio PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::EntryPointPrivate winsqlite3)

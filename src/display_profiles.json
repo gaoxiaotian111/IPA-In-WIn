@@ -1,0 +1,10 @@
+{
+  "primary": {"display_id": 1, "name": "LCD"},
+  "profiles": {
+  "iphone_se": ["iPhone SE · 375 × 667", 375, 667, 2],
+  "iphone13": ["iPhone 13 / 14 · 390 × 844", 390, 844, 3],
+  "iphone_max": ["iPhone Pro Max · 430 × 932", 430, 932, 3],
+  "ipad": ["iPad Pro 11 英寸 · 834 × 1194", 834, 1194, 2],
+  "custom": ["自定义", 390, 844, 2]
+  }
+}

@@ -1,0 +1,4 @@
+#pragma once
+inline constexpr char profile_catalog[] = R"json(@DISPLAY_PROFILES@)json";
+inline constexpr char dev_build_dir[] = R"path(@CMAKE_CURRENT_BINARY_DIR@)path";
+inline constexpr char dev_library_dir[] = R"path(@DEV_LIBRARY_DIR@)path";
