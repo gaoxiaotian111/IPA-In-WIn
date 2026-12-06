@@ -1,0 +1,58 @@
+name: Build IPA-In-WIn (Windows)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare Python venv & source dependencies
+        shell: powershell
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe scripts\prepare_source_deps.py
+
+      - name: Build native runner (ipa-runner.exe)
+        shell: powershell
+        run: |
+          .\scripts\build_native.ps1
+
+      - name: Build IPA Studio GUI (IPAStudio.exe)
+        shell: powershell
+        run: |
+          .\scripts\build_studio.ps1
+
+      - name: Build libzbitmap (for iOS Cryptex extraction)
+        shell: powershell
+        run: |
+          .\scripts\build_zbitmap.ps1
+
+      - name: Stage build outputs
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force dist\.build\native\Release | Out-Null
+          New-Item -ItemType Directory -Force dist\.build\tools\libzbitmap | Out-Null
+          New-Item -ItemType Directory -Force dist\app\IPAStudio | Out-Null
+
+          Copy-Item -Recurse -Force .build\native\Release\* dist\.build\native\Release\
+          if (Test-Path .build\tools\libzbitmap\zbitmap.dll) {
+            Copy-Item -Force .build\tools\libzbitmap\zbitmap.dll dist\.build\tools\libzbitmap\
+          }
+          Copy-Item -Recurse -Force app\IPAStudio\* dist\app\IPAStudio\
+
+      - name: Upload Windows binaries artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPA-In-WIn-Windows-Build
+          path: dist/
+          retention-days: 7
