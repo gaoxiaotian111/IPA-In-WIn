@@ -1,0 +1,61 @@
+name: Pack iOS 17.3.1 rootfs.tar (macOS)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack-rootfs:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Free disk space on macOS runner
+        run: |
+          sudo rm -rf /Applications/Xcode*.app || true
+          df -h
+
+      - name: Download IPSW and extract OS DMG
+        run: |
+          mkdir -p /tmp/ipsw_work
+          cd /tmp/ipsw_work
+          curl -fL --retry 3 -o restore.ipsw \
+            "https://updates.cdn-apple.com/2024WinterFCS/fullrestores/052-41172/862B5126-5F46-49BB-9437-28B5BEE781D5/iPhone16,2_17.3.1_21D61_Restore.ipsw"
+          unzip -j restore.ipsw 087-41093-058.dmg
+          rm -f restore.ipsw
+          df -h
+
+      - name: Mount DMG and pack rootfs.tar
+        run: |
+          mkdir -p /tmp/ipa-system-21D61
+          hdiutil attach -readonly -nobrowse -mountpoint /tmp/ipa-system-21D61 /tmp/ipsw_work/087-41093-058.dmg
+          python3 scripts/pack_system_root.py /tmp/ipa-system-21D61 /tmp/rootfs.tar
+          hdiutil detach /tmp/ipa-system-21D61
+          rm -f /tmp/ipsw_work/087-41093-058.dmg
+          ls -lh /tmp/rootfs.tar
+
+      - name: Compress and split into <1.5GB parts
+        run: |
+          gzip -1 /tmp/rootfs.tar
+          split -b 1500m /tmp/rootfs.tar.gz /tmp/rootfs.tar.gz.part_
+          rm -f /tmp/rootfs.tar.gz
+          ls -lh /tmp/rootfs.tar.gz.part_*
+
+      - name: Upload parts to Private Draft Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete rootfs-21d61 --yes || true
+          gh release create rootfs-21d61 /tmp/rootfs.tar.gz.part_* \
+            --draft \
+            --title "rootfs-21D61 (下载后建议删除)" \
+            --notes "下载全部 rootfs.tar.gz.part_* 分卷后在本地合并解压出 rootfs.tar。"
