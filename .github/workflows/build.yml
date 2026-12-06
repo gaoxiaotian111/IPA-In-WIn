@@ -1,10 +1,10 @@
-name: Build IPA-In-WIn (Windows)
+name: Build Native Core & zbitmap (Windows)
 
 on:
   workflow_dispatch:
 
 jobs:
-  build-windows:
+  build-native:
     runs-on: windows-latest
 
     steps:
@@ -27,12 +27,7 @@ jobs:
         run: |
           .\scripts\build_native.ps1
 
-      - name: Build IPA Studio GUI (IPAStudio.exe)
-        shell: powershell
-        run: |
-          .\scripts\build_studio.ps1
-
-      - name: Build libzbitmap (for iOS Cryptex extraction)
+      - name: Build libzbitmap (zbitmap.dll)
         shell: powershell
         run: |
           .\scripts\build_zbitmap.ps1
@@ -40,19 +35,14 @@ jobs:
       - name: Stage build outputs
         shell: powershell
         run: |
-          New-Item -ItemType Directory -Force dist\.build\native\Release | Out-Null
-          New-Item -ItemType Directory -Force dist\.build\tools\libzbitmap | Out-Null
-          New-Item -ItemType Directory -Force dist\app\IPAStudio | Out-Null
+          New-Item -ItemType Directory -Force dist\native-release | Out-Null
+          New-Item -ItemType Directory -Force dist\libzbitmap | Out-Null
+          Copy-Item -Recurse -Force .build\native\Release\* dist\native-release\
+          Copy-Item -Force .build\tools\libzbitmap\zbitmap.dll dist\libzbitmap\
 
-          Copy-Item -Recurse -Force .build\native\Release\* dist\.build\native\Release\
-          if (Test-Path .build\tools\libzbitmap\zbitmap.dll) {
-            Copy-Item -Force .build\tools\libzbitmap\zbitmap.dll dist\.build\tools\libzbitmap\
-          }
-          Copy-Item -Recurse -Force app\IPAStudio\* dist\app\IPAStudio\
-
-      - name: Upload Windows binaries artifact
+      - name: Upload native binaries artifact
         uses: actions/upload-artifact@v4
         with:
-          name: IPA-In-WIn-Windows-Build
+          name: IPA-In-WIn-Native-Core
           path: dist/
           retention-days: 7
